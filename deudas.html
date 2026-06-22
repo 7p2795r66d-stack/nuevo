@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mis Deudas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f13;
+    --surface: #18181f;
+    --surface2: #1f1f28;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #f0f0f5;
+    --muted: #8888a0;
+    --hint: #55556a;
+    --green: #3ecf8e;
+    --green-dim: rgba(62,207,142,0.12);
+    --green-border: rgba(62,207,142,0.3);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.1);
+    --red-border: rgba(248,113,113,0.28);
+    --banco: #60a5fa;
+    --nova: #f472b6;
+    --otro: #a78bfa;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  html { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; font-size: 15px; line-height: 1.6; }
+
+  body { min-height: 100vh; padding: 2rem 1rem 4rem; }
+
+  .container { max-width: 560px; margin: 0 auto; }
+
+  h1 { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px; }
+  h1::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--red); display: inline-block; box-shadow: 0 0 8px var(--red); }
+
+  /* TOTAL CARD */
+  .total-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 2rem 1.5rem 1.5rem;
+    margin-bottom: 1rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .total-card::before {
+    content: '';
+    position: absolute;
+    top: -40px; left: 50%; transform: translateX(-50%);
+    width: 200px; height: 100px;
+    background: radial-gradient(ellipse, rgba(248,113,113,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .total-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+  .total-num { font-size: 44px; font-weight: 600; color: var(--text); letter-spacing: -1px; line-height: 1; margin-bottom: 1rem; transition: color 0.3s; }
+  .total-num.zero { color: var(--green); }
+  .total-meta { display: flex; justify-content: center; gap: 1.5rem; font-size: 12px; color: var(--muted); }
+  .total-meta span b { font-weight: 500; }
+  .meta-green { color: var(--green); }
+  .meta-red { color: var(--red); }
+
+  /* DEBT CARDS */
+  .debt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1rem; }
+  .debt-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    transition: border-color 0.2s;
+  }
+  .debt-card:hover { border-color: var(--border2); }
+  .debt-icon { width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; font-size: 14px; }
+  .banco-icon { background: rgba(96,165,250,0.12); color: var(--banco); }
+  .nova-icon  { background: rgba(244,114,182,0.12); color: var(--nova); }
+  .otro-icon  { background: rgba(167,139,250,0.12); color: var(--otro); }
+  .debt-name { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+  .debt-amount { font-size: 20px; font-weight: 600; color: var(--text); letter-spacing: -0.5px; }
+  .debt-bar { height: 3px; border-radius: 2px; background: var(--border2); margin-top: 10px; overflow: hidden; }
+  .debt-bar-fill { height: 100%; border-radius: 2px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+  .banco-bar { background: var(--banco); }
+  .nova-bar  { background: var(--nova); }
+  .otro-bar  { background: var(--otro); }
+  .debt-pct { font-size: 10px; color: var(--hint); margin-top: 5px; }
+
+  /* SETUP */
+  .setup-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.25rem 1rem;
+    margin-bottom: 1rem;
+  }
+  .setup-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; }
+  .setup-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .setup-item label { display: block; font-size: 10px; color: var(--hint); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+  /* INPUTS */
+  input[type="number"], select {
+    width: 100%;
+    background: var(--surface2);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    padding: 8px 10px;
+    outline: none;
+    transition: border-color 0.2s;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type="number"]:focus, select:focus { border-color: var(--border2); box-shadow: 0 0 0 2px rgba(255,255,255,0.05); }
+  select { cursor: pointer; }
+  select option { background: #1f1f28; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 8px 14px; border-radius: var(--radius-sm);
+    font-family: inherit; font-size: 13px; font-weight: 500;
+    cursor: pointer; border: 0.5px solid; transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-save { background: rgba(255,255,255,0.05); border-color: var(--border2); color: var(--text); }
+  .btn-save:hover { background: rgba(255,255,255,0.09); }
+  .btn-pay { background: var(--green-dim); border-color: var(--green-border); color: var(--green); }
+  .btn-pay:hover { background: rgba(62,207,142,0.18); }
+  .btn-expense { background: var(--red-dim); border-color: var(--red-border); color: var(--red); }
+  .btn-expense:hover { background: rgba(248,113,113,0.16); }
+
+  /* ACTIONS */
+  .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1rem; }
+  .action-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.125rem 1.125rem 1rem;
+  }
+  .action-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; display: flex; align-items: center; gap: 5px; }
+  .action-title.pay { color: var(--green); }
+  .action-title.expense { color: var(--red); }
+  .action-title svg { width: 13px; height: 13px; }
+  .action-card select { margin-bottom: 7px; }
+  .action-row { display: flex; gap: 6px; }
+  .action-row input { flex: 1; }
+
+  /* LOG */
+  .log-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .log-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 1.125rem; border-bottom: 0.5px solid var(--border); }
+  .log-head-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .btn-clear { background: none; border: none; font-family: inherit; font-size: 11px; color: var(--hint); cursor: pointer; padding: 2px 6px; border-radius: 4px; transition: color 0.2s; }
+  .btn-clear:hover { color: var(--red); }
+  .log-body { max-height: 220px; overflow-y: auto; }
+  .log-body::-webkit-scrollbar { width: 4px; }
+  .log-body::-webkit-scrollbar-track { background: transparent; }
+  .log-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+  .log-empty { padding: 2rem; text-align: center; font-size: 13px; color: var(--hint); }
+  .log-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 1.125rem; border-bottom: 0.5px solid var(--border); }
+  .log-row:last-child { border-bottom: none; }
+  .log-left { display: flex; align-items: center; gap: 8px; }
+  .log-badge { font-size: 10px; font-weight: 500; padding: 2px 7px; border-radius: 4px; }
+  .badge-pay { background: var(--green-dim); color: var(--green); }
+  .badge-exp { background: var(--red-dim); color: var(--red); }
+  .log-dest { font-size: 13px; color: var(--muted); }
+  .log-time { font-size: 10px; color: var(--hint); }
+  .log-amount-pos { font-size: 13px; font-weight: 500; color: var(--green); }
+  .log-amount-neg { font-size: 13px; font-weight: 500; color: var(--red); }
+  .log-footer { padding: 8px 1.125rem; display: flex; gap: 1rem; border-top: 0.5px solid var(--border); }
+  .log-footer-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--hint); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Control de deudas</h1>
+
+  <div class="total-card">
+    <div class="total-lbl">Total que debo</div>
+    <div class="total-num" id="total">$0</div>
+    <div class="total-meta">
+      <span>Pagado: <b class="meta-green" id="meta-pagado">$0</b></span>
+      <span>Gastos extra: <b class="meta-red" id="meta-gastado">$0</b></span>
+    </div>
+  </div>
+
+  <div class="debt-grid">
+    <div class="debt-card">
+      <div class="debt-icon banco-icon">🏦</div>
+      <div class="debt-name">Banco</div>
+      <div class="debt-amount" id="d-banco">$0</div>
+      <div class="debt-bar"><div class="debt-bar-fill banco-bar" id="bar-banco" style="width:0%"></div></div>
+      <div class="debt-pct" id="pct-banco">0%</div>
+    </div>
+    <div class="debt-card">
+      <div class="debt-icon nova-icon">📦</div>
+      <div class="debt-name">Novaventa</div>
+      <div class="debt-amount" id="d-nova">$0</div>
+      <div class="debt-bar"><div class="debt-bar-fill nova-bar" id="bar-nova" style="width:0%"></div></div>
+      <div class="debt-pct" id="pct-nova">0%</div>
+    </div>
+    <div class="debt-card">
+      <div class="debt-icon otro-icon">💳</div>
+      <div class="debt-name">Otro</div>
+      <div class="debt-amount" id="d-otro">$0</div>
+      <div class="debt-bar"><div class="debt-bar-fill otro-bar" id="bar-otro" style="width:0%"></div></div>
+      <div class="debt-pct" id="pct-otro">0%</div>
+    </div>
+  </div>
+
+  <div class="setup-card">
+    <div class="setup-title">Montos iniciales</div>
+    <div class="setup-grid">
+      <div class="setup-item">
+        <label>Banco</label>
+        <input type="number" id="in-banco" placeholder="0" min="0">
+      </div>
+      <div class="setup-item">
+        <label>Novaventa</label>
+        <input type="number" id="in-nova" placeholder="0" min="0">
+      </div>
+      <div class="setup-item">
+        <label>Otro</label>
+        <input type="number" id="in-otro" placeholder="0" min="0">
+      </div>
+    </div>
+    <button class="btn btn-save" onclick="setInitial()">Guardar montos</button>
+  </div>
+
+  <div class="actions-grid">
+    <div class="action-card">
+      <div class="action-title pay">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+        Pagar deuda
+      </div>
+      <select id="sel-pago">
+        <option value="banco">Banco</option>
+        <option value="nova">Novaventa</option>
+        <option value="otro">Otro</option>
+      </select>
+      <div class="action-row">
+        <input type="number" id="in-pago" placeholder="Monto $" min="0">
+        <button class="btn btn-pay" onclick="doPago()">Pagar</button>
+      </div>
+    </div>
+    <div class="action-card">
+      <div class="action-title expense">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline><polyline points="17 18 23 18 23 12"></polyline></svg>
+        Agregar gasto
+      </div>
+      <select id="sel-gasto">
+        <option value="banco">Banco</option>
+        <option value="nova">Novaventa</option>
+        <option value="otro">Otro</option>
+      </select>
+      <div class="action-row">
+        <input type="number" id="in-gasto" placeholder="Monto $" min="0">
+        <button class="btn btn-expense" onclick="doGasto()">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="log-card">
+    <div class="log-head">
+      <span class="log-head-title">Historial</span>
+      <button class="btn-clear" onclick="clearLog()">Borrar todo</button>
+    </div>
+    <div class="log-body" id="log-body">
+      <div class="log-empty" id="log-empty">Sin movimientos aún</div>
+    </div>
+    <div class="log-footer">
+      <div class="log-footer-item"><div class="dot" style="background: #3ecf8e;"></div> Pagos reducen la deuda</div>
+      <div class="log-footer-item"><div class="dot" style="background: #f87171;"></div> Gastos la aumentan</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const s = { banco: 0, nova: 0, otro: 0, pagado: 0, gastado: 0, log: [] };
+  const fmt = n => '$' + Math.round(n).toLocaleString('es-CO');
+  const total = () => s.banco + s.nova + s.otro;
+  const now = () => new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+  const destLabel = { banco: 'Banco', nova: 'Novaventa', otro: 'Otro' };
+
+  function render() {
+    const t = total();
+    const el = document.getElementById('total');
+    el.textContent = fmt(t);
+    el.className = 'total-num' + (t === 0 ? ' zero' : '');
+    document.getElementById('meta-pagado').textContent = fmt(s.pagado);
+    document.getElementById('meta-gastado').textContent = fmt(s.gastado);
+    ['banco','nova','otro'].forEach(k => {
+      document.getElementById('d-' + k).textContent = fmt(s[k]);
+      const pct = t > 0 ? Math.round(s[k] / t * 100) : 0;
+      document.getElementById('bar-' + k).style.width = pct + '%';
+      document.getElementById('pct-' + k).textContent = pct + '% del total';
+    });
+    renderLog();
+  }
+
+  function renderLog() {
+    const body = document.getElementById('log-body');
+    const empty = document.getElementById('log-empty');
+    if (!s.log.length) { body.innerHTML = '<div class="log-empty" id="log-empty">Sin movimientos aún</div>'; return; }
+    body.innerHTML = s.log.slice().reverse().map(m => `
+      <div class="log-row">
+        <div class="log-left">
+          <span class="log-badge ${m.tipo === 'pago' ? 'badge-pay' : 'badge-exp'}">${m.tipo === 'pago' ? 'Pago' : 'Gasto'}</span>
+          <span class="log-dest">${destLabel[m.dest]}</span>
+          <span class="log-time">${m.hora}</span>
+        </div>
+        <span class="${m.tipo === 'pago' ? 'log-amount-pos' : 'log-amount-neg'}">${m.tipo === 'pago' ? '-' : '+'}${fmt(m.monto)}</span>
+      </div>`).join('');
+  }
+
+  function setInitial() {
+    s.banco = Math.max(0, parseFloat(document.getElementById('in-banco').value) || 0);
+    s.nova  = Math.max(0, parseFloat(document.getElementById('in-nova').value)  || 0);
+    s.otro  = Math.max(0, parseFloat(document.getElementById('in-otro').value)  || 0);
+    render();
+  }
+
+  function doPago() {
+    const val = parseFloat(document.getElementById('in-pago').value);
+    if (!val || val <= 0) return;
+    const dest = document.getElementById('sel-pago').value;
+    const pago = Math.min(val, s[dest]);
+    s[dest] -= pago; s.pagado += pago;
+    s.log.push({ tipo: 'pago', dest, monto: pago, hora: now() });
+    document.getElementById('in-pago').value = '';
+    render();
+  }
+
+  function doGasto() {
+    const val = parseFloat(document.getElementById('in-gasto').value);
+    if (!val || val <= 0) return;
+    const dest = document.getElementById('sel-gasto').value;
+    s[dest] += val; s.gastado += val;
+    s.log.push({ tipo: 'gasto', dest, monto: val, hora: now() });
+    document.getElementById('in-gasto').value = '';
+    render();
+  }
+
+  function clearLog() { s.log = []; render(); }
+  render();
+</script>
+</body>
+</html>
